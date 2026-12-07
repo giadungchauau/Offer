@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Gia Dụng Châu Âu — Bảng Giá & Đặt Hàng Trực Tuyến</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #0068ff;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warning: #b45309;
+      --success: #15803d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 92px; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 14px 20px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-top { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+    .brand p { font-size: 0.82rem; opacity: 0.92; margin-top: 2px; }
+
+    .tier-area { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tier-badge {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+      padding: 6px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 700;
+    }
+    .btn-phone-login {
+      background: #10b981; color: #fff; border: none;
+      padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-phone-login:hover { background: #059669; }
+    .btn-reset-retail {
+      background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+      padding: 7px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+
+    .controls { max-width: 1360px; margin: 12px auto 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .search-box { flex: 1; min-width: 220px; padding: 9px 14px; border-radius: 8px; border: none; font-size: 0.92rem; outline: none; }
+    select, .btn {
+      padding: 9px 14px; border-radius: 8px; border: none; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    select { background: #fff; color: var(--text); }
+    .btn-upload { background: #f59e0b; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-upload:hover { background: #d97706; }
+
+    .container { max-width: 1360px; margin: 16px auto; padding: 0 16px; }
+    .status-bar {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px;
+      margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.88rem;
+    }
+    .legend-inline { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 0.82rem; }
+    .legend-dot { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-ok { background: var(--success); }
+    .dot-soon { background: #eab308; }
+    .dot-out { background: var(--danger); }
+    .update-toast { color: var(--success); font-weight: 600; }
+
+    .order-list-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    table.order-table { width: 100%; border-collapse: collapse; min-width: 960px; }
+    table.order-table thead th {
+      background: #f8fafc; color: var(--text); font-size: 0.82rem; font-weight: 700; text-transform: uppercase;
+      padding: 12px 10px; border-bottom: 2px solid var(--border); text-align: left; position: sticky; top: 0;
+    }
+    table.order-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+    table.order-table tbody tr:hover { background: #f8fbff; }
+    table.order-table tbody tr.has-qty { background: #eff6ff; }
+    table.order-table tbody tr.row-out { background: #fef2f2; opacity: 0.82; }
+    table.order-table tbody tr.row-soon { background: #fffbeb; }
+    table.order-table td { padding: 10px; vertical-align: middle; font-size: 0.9rem; }
+
+    .thumb-box {
+      width: 54px; height: 54px; border: 1px solid var(--border); border-radius: 8px; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .thumb-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .prod-title { font-weight: 600; color: var(--text); line-height: 1.3; }
+    .prod-title.text-out { color: var(--danger); }
+    .prod-title.text-soon { color: var(--warning); }
+    .prod-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .badge-status {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+    }
+    .st-ok { background: #dcfce7; color: #166534; }
+    .st-soon { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .st-out { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .spec-pill {
+      display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--text);
+      padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+    }
+    .price-cell { font-weight: 700; color: var(--danger); white-space: nowrap; }
+    .price-tier-tag { display: block; font-size: 0.72rem; color: var(--primary); font-weight: 600; margin-top: 2px; }
+
+    .order-inputs { display: flex; flex-direction: column; gap: 6px; }
+    .input-group { display: flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--muted); }
+    .input-group label { min-width: 56px; font-weight: 600; color: var(--text); }
+    .num-input {
+      width: 66px; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 6px;
+      text-align: center; font-weight: 700; font-size: 0.88rem;
+    }
+    .num-input:disabled { background: #f1f5f9; cursor: not-allowed; }
+    .total-units-hint { font-size: 0.74rem; color: var(--primary); font-weight: 600; }
+    .line-total { font-weight: 700; color: var(--text); white-space: nowrap; }
+    .line-total.active { color: var(--danger); }
+
+    .cart-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 2px solid var(--primary);
+      padding: 12px 20px; box-shadow: 0 -4px 16px rgba(0,0,0,0.1); z-index: 150;
+    }
+    .cart-bar-inner { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-zalo { background: var(--accent); color: #fff; padding: 11px 20px; font-size: 0.94rem; }
+    .btn-zalo:hover { background: #0052cc; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 200;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff; border-radius: 14px; max-width: 720px; width: 100%; max-height: 90vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+    .cust-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .cust-form input, .cust-form textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
+    }
+    .cust-form textarea { grid-column: span 2; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>SHOP GIA DỤNG CHÂU ÂU — BẢNG GIÁ & ĐẶT HÀNG TRỰC TUYẾN</h1>
+      <p>Zalo đặt hàng: <strong>0976.783.178</strong> | Mặc định hiển thị Giá Bán Lẻ — Nhập SĐT (mật khẩu) để mở bảng giá riêng</p>
+    </div>
+    <div class="tier-area">
+      <div class="tier-badge" id="activeTierBadge">Đang xem: Giá Bán Lẻ Đề Xuất</div>
+      <button class="btn-phone-login" onclick="openPhoneModal()">🔑 Nhập SĐT (Mật Khẩu)</button>
+      <button class="btn-reset-retail" id="btnResetRetail" style="display:none" onclick="resetToRetail()">Về Giá Lẻ</button>
+    </div>
+  </div>
+  <div class="controls">
+    <input type="text" id="searchInput" class="search-box" placeholder="Tìm tên sản phẩm, quy cách hoặc mã EAN..." oninput="renderList()" />
+    <select id="brandFilter" onchange="renderList()">
+      <option value="">Tất cả thương hiệu</option>
+      <option value="Finish">Finish</option>
+      <option value="Denkmit">Denkmit</option>
+      <option value="Antikal">Antikal</option>
+      <option value="Bref">Bref</option>
+      <option value="Cillit Bang">Cillit Bang</option>
+      <option value="Sagrotan">Sagrotan</option>
+      <option value="Beckmann">Dr. Beckmann</option>
+      <option value="Heitmann">Heitmann</option>
+    </select>
+    <select id="statusFilter" onchange="renderList()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="ok">Sẵn kho</option>
+      <option value="soon">Sắp về (Vàng)</option>
+      <option value="out">Tạm hết hàng (Đỏ)</option>
+    </select>
+    <label class="btn btn-upload">
+      🔄 Nạp / Cập nhật Excel (GIÁ BUÔN & DSKH)
+      <input type="file" id="excelInput" accept=".xlsx" style="display:none" onchange="handleExcelUpload(event)" />
+    </label>
+  </div>
+</header>
+
+<div class="container">
+  <div class="status-bar">
+    <div class="legend-inline">
+      <strong id="productCount">Đang hiển thị: 8 sản phẩm mẫu</strong>
+      <span class="legend-dot"><i class="dot dot-ok"></i> Sẵn kho</span>
+      <span class="legend-dot"><i class="dot dot-soon"></i> Sắp về (bôi vàng)</span>
+      <span class="legend-dot"><i class="dot dot-out"></i> Tạm hết hàng (bôi đỏ)</span>
+    </div>
+    <span class="update-toast" id="updateStatus"></span>
+  </div>
+
+  <div class="order-list-wrap">
+    <table class="order-table">
+      <thead>
+        <tr>
+          <th style="width:52px">STT</th>
+          <th style="width:70px">Ảnh</th>
+          <th>Tên Sản Phẩm & Mã EAN</th>
+          <th style="width:115px">Trạng thái</th>
+          <th style="width:125px">Quy cách (Cột D)</th>
+          <th style="width:165px" id="priceColHeader">Giá bán lẻ đề xuất</th>
+          <th style="width:215px">Đặt Lẻ / Đặt Thùng</th>
+          <th style="width:130px">Thành tiền</th>
+        </tr>
+      </thead>
+      <tbody id="orderListBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="cart-bar">
+  <div class="cart-bar-inner">
+    <div>
+      <div style="font-size:0.84rem; color:var(--muted)">
+        Đã chọn: <strong id="cartLines">0</strong> mã hàng | Tổng số lượng quy đổi: <strong id="cartUnits">0</strong> đơn vị
+      </div>
+      <div style="font-size:1.15rem; font-weight:700; color:var(--danger)" id="cartTotal">0 đ</div>
+    </div>
+    <div style="display:flex; gap:8px">
+      <button class="btn" style="background:#e2e8f0" onclick="clearCart()">Xóa chọn</button>
+      <button class="btn btn-zalo" onclick="openCartModal()">🛒 Xem Đơn & Gửi Zalo 0976783178</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nhập SĐT (mật khẩu) -->
+<div class="modal" id="phoneModal">
+  <div class="modal-content" style="max-width:420px">
+    <div class="modal-header">
+      <h3>Nhập SĐT (Mật Khẩu) Mở Bảng Giá</h3>
+      <button onclick="closePhoneModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px">
+        Nhập SĐT của bạn để mở bảng giá tương ứng (<strong>A32, A37, A40, B4</strong>).<br/>
+        Khách lẻ (<strong>KL</strong>) xem bảng giá bán lẻ bình thường.
+      </p>
+      <input type="tel" id="dealerPhoneInput" placeholder="Nhập số điện thoại..."
+        onkeydown="if(event.key==='Enter') verifyDealerPhone()"
+        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; text-align:center; font-weight:700;" />
+      <div id="phoneError" style="color:var(--danger); font-size:0.82rem; margin-top:8px; min-height:18px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="background:#e2e8f0" onclick="closePhoneModal()">Đóng</button>
+      <button class="btn" style="background:var(--primary); color:#fff" onclick="verifyDealerPhone()">Mở bảng giá</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal giỏ hàng -->
+<div class="modal" id="cartModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Xác Nhận Đơn Đặt Hàng — Shop Gia Dụng Châu Âu</h3>
+      <button onclick="closeCartModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="cartItemsList"></div>
+      <div class="cust-form">
+        <input type="text" id="custName" placeholder="Tên khách hàng / Đại lý *" />
+        <input type="tel" id="custPhone" placeholder="Số điện thoại liên hệ *" />
+        <textarea id="custAddress" rows="2" placeholder="Địa chỉ nhận hàng & ghi chú giao hàng..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="background:#e2e8f0" onclick="copyOrderText()">📋 Sao chép đơn</button>
+      <button class="btn btn-zalo" onclick="sendToZalo()">🚀 Gửi Qua Zalo (0976783178)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ZALO_PHONE = "0976783178";
+  const SESSION_ACCOUNT_KEY = "eu68_dealer_account_v3";
+  const SAVED_DSKH_HASH_KEY = "eu68_dskh_hashes_v1";
+  const HASH_SALT = "EU68_GIA_DUNG_CHAU_AU_2026";
+
+  // Danh sách mã băm SHA-256 của SĐT (không chứa số điện thoại thuần trong mã nguồn)
+  // Khi nạp file Excel có sheet DSKH, hệ thống tự băm SĐT sang SHA-256 và lưu vào localStorage
+  let PHONE_HASH_LIST = {};
+
+  try {
+    const savedHashes = localStorage.getItem(SAVED_DSKH_HASH_KEY);
+    if (savedHashes) {
+      const parsed = JSON.parse(savedHashes);
+      if (parsed && typeof parsed === "object") {
+        PHONE_HASH_LIST = parsed;
+      }
+    }
+  } catch (e) {}
+
+  const RETAIL_ACCOUNT = { tier: "retail", label: "Giá Bán Lẻ Đề Xuất", customer: "" };
+  let currentAccount = { ...RETAIL_ACCOUNT };
+  let orderMap = {};
+  let cachedImgByStt = {};
+
+  let products = [
+    { stt: 1, name: "Viên rửa bát Finish Power cube 150v (Nhật)", unit: "Túi", spec: 5, ean: "4906156500684", prices: { retail: 350000, a32: 288000, a37: 273000, a40: 260000, b4: 250000 }, img: "", status: "out" },
+    { stt: 2, name: "Viên rửa bát Finish Power Essential 100v (Chanh)", unit: "Hộp", spec: 4, ean: "5011417569436", prices: { retail: 418000, a32: 334000, a37: 316000, a40: 302000, b4: 290000 }, img: "", status: "ok" },
+    { stt: 3, name: "Viên rửa bát Finish Power Essential 120v (Soda)", unit: "Hộp", spec: 4, ean: "5714970002982", prices: { retail: 492000, a32: 403000, a37: 382000, a40: 364000, b4: 350000 }, img: "", status: "out" },
+    { stt: 4, name: "Viên rửa bát Finish Power All in 1 80v (Chanh)", unit: "Túi", spec: 4, ean: "5011417568200", prices: { retail: 456000, a32: 339000, a37: 322000, a40: 307000, b4: 295000 }, img: "", status: "out" },
+    { stt: 5, name: "Viên rửa bát Finish Power All in 1 80v (Soda)", unit: "Túi", spec: 4, ean: "5011417568200", prices: { retail: 456000, a32: 339000, a37: 322000, a40: 307000, b4: 295000 }, img: "", status: "out" },
+    { stt: 6, name: "Viên rửa bát Finish Power All in 1 100v (Soda)", unit: "Túi", spec: 3, ean: "6001106225599", prices: { retail: 536000, a32: 375000, a37: 356000, a40: 338000, b4: 325000 }, img: "", status: "ok" },
+    { stt: 7, name: "Viên rửa bát Finish Quantum All in 1 64v (Chanh)", unit: "Túi", spec: 6, ean: "5059001017246", prices: { retail: 435000, a32: 305000, a37: 288000, a40: 270000, b4: 258000 }, img: "", status: "ok" },
+    { stt: 8, name: "Viên rửa bát Finish Quantum All in 1 50v (Soda)", unit: "Túi", spec: 6, ean: "8682539004180", prices: { retail: 379000, a32: 275000, a37: 260000, a40: 248000, b4: 238000 }, img: "", status: "out" }
+  ];
+
+  const INDEXED_COLORS = {
+    2: "FF0000", 3: "00FF00", 4: "0000FF", 5: "FFFF00", 6: "FF00FF", 7: "00FFFF",
+    8: "800000", 9: "008000", 10: "000080", 11: "808000", 12: "800080", 13: "008080",
+    16: "800000", 18: "808000"
+  };
+
+  const formatVND = n => (Number(n) || 0).toLocaleString("vi-VN") + " đ";
+
+  function normalizePhone(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (digits.startsWith("84") && digits.length >= 11) {
+      digits = "0" + digits.slice(2);
+    }
+    return digits;
+  }
+
+  async function sha256Hex(phone) {
+    const data = new TextEncoder().encode(`${HASH_SALT}:${phone}`);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return [...new Uint8Array(hashBuffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function mapPriceCodeFromColD(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (code === "A32") return { tier: "a32", label: "Giá A32" };
+    if (code === "A37") return { tier: "a37", label: "Giá A37" };
+    if (code === "A40") return { tier: "a40", label: "Giá A40" };
+    if (code === "B4" || code === "NPP") return { tier: "b4", label: "Giá B4" };
+    return { tier: "retail", label: "Giá Bán Lẻ Đề Xuất" };
+  }
+
+  async function parseDskhSheetToHashes(ws) {
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    const nextHashMap = {};
+    let count = 0;
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const custName = String(r[0] || "").trim();  // Cột A: Tên Khách Hàng
+      const phone = normalizePhone(r[1]);       // Cột B: SĐT (mật khẩu)
+      const rawTier = String(r[3] || "").trim();  // Cột D: Loại bảng giá
+
+      if (!phone || phone.length < 8 || phone.includes("sdt") || phone.includes("dienthoai")) continue;
+
+      const h = await sha256Hex(phone);
+      const mappedTier = mapPriceCodeFromColD(rawTier);
+      nextHashMap[h] = {
+        tier: mappedTier.tier,
+        label: mappedTier.label,
+        customer: custName || "Khách hàng"
+      };
+      count++;
+    }
+    return { map: nextHashMap, count };
+  }
+
+  function openPhoneModal() {
+    document.getElementById("dealerPhoneInput").value = "";
+    document.getElementById("phoneError").textContent = "";
+    document.getElementById("phoneModal").classList.add("open");
+    setTimeout(() => document.getElementById("dealerPhoneInput").focus(), 50);
+  }
+
+  function closePhoneModal() {
+    document.getElementById("phoneModal").classList.remove("open");
+  }
+
+  function applyAccountUI() {
+    const isRetail = currentAccount.tier === "retail";
+    const infoText = isRetail
+      ? "Đang xem: Giá Bán Lẻ Đề Xuất"
+      : `${currentAccount.label}${currentAccount.customer ? " — " + currentAccount.customer : ""}`;
+    document.getElementById("activeTierBadge").textContent = infoText;
+    document.getElementById("priceColHeader").textContent = isRetail ? "Giá bán lẻ đề xuất" : `Đơn giá (${currentAccount.label})`;
+    document.getElementById("btnResetRetail").style.display = isRetail ? "none" : "inline-block";
+
+    const nameField = document.getElementById("custName");
+    const phoneField = document.getElementById("custPhone");
+    if (!isRetail) {
+      if (nameField && currentAccount.customer && !nameField.value) nameField.value = currentAccount.customer;
+      if (phoneField && currentAccount.phone && !phoneField.value) phoneField.value = currentAccount.phone;
+    }
+    renderList();
+    updateSummary();
+  }
+
+  async function verifyDealerPhone() {
+    const cleanPhone = normalizePhone(document.getElementById("dealerPhoneInput").value);
+    const errEl = document.getElementById("phoneError");
+    if (!cleanPhone) {
+      errEl.textContent = "Vui lòng nhập số điện thoại.";
+      return;
+    }
+
+    const h = await sha256Hex(cleanPhone);
+    const found = PHONE_HASH_LIST[h];
+
+    if (!found) {
+      errEl.textContent = "SĐT chưa có mật khẩu mở bảng giá riêng (mặc định xem giá bán lẻ). Liên hệ Zalo 0976.783.178.";
+      return;
+    }
+
+    if (found.tier === "retail") {
+      resetToRetail();
+      closePhoneModal();
+      return;
+    }
+
+    currentAccount = { ...found, phone: cleanPhone, hash: h };
+    sessionStorage.setItem(SESSION_ACCOUNT_KEY, JSON.stringify(currentAccount));
+    errEl.textContent = "";
+    closePhoneModal();
+    applyAccountUI();
+  }
+
+  function resetToRetail() {
+    sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
+    currentAccount = { ...RETAIL_ACCOUNT };
+    applyAccountUI();
+  }
+
+  function getProductPrice(p) {
+    if (!p.prices) return 0;
+    const val = p.prices[currentAccount.tier];
+    return typeof val === "number" && !Number.isNaN(val) ? val : (p.prices.retail || 0);
+  }
+
+  function parseSpecCount(spec) {
+    if (typeof spec === "number" && spec > 0) return spec;
+    const match = String(spec || "").match(/\d+/);
+    return match ? Math.max(1, parseInt(match[0], 10)) : 1;
+  }
+
+  function classifyHexColor(hex6) {
+    if (!hex6 || hex6.length !== 6) return null;
+    const r = parseInt(hex6.slice(0, 2), 16);
+    const g = parseInt(hex6.slice(2, 4), 16);
+    const b = parseInt(hex6.slice(4, 6), 16);
+    if (r >= 150 && r - g >= 55 && r - b >= 45) return "out";
+    if (r >= 175 && g >= 135 && (r + g) / 2 - b >= 75) return "soon";
+    return null;
+  }
+
+  async function extractRowStatusesFromXlsx(zip) {
+    const rowStatus = {};
+    try {
+      const stylesFile = zip.file("xl/styles.xml");
+      const sheetFile = zip.file("xl/worksheets/sheet1.xml");
+      if (!stylesFile || !sheetFile) return rowStatus;
+
+      const parser = new DOMParser();
+      const stylesDoc = parser.parseFromString(await stylesFile.async("string"), "text/xml");
+
+      const themeColors = [];
+      const themeFile = zip.file("xl/theme/theme1.xml");
+      if (themeFile) {
+        const themeDoc = parser.parseFromString(await themeFile.async("string"), "text/xml");
+        const clrScheme = themeDoc.getElementsByTagNameNS("*", "clrScheme")[0] || themeDoc.getElementsByTagName("a:clrScheme")[0];
+        if (clrScheme) {
+          for (const child of [...clrScheme.children]) {
+            const srgb = child.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+            const sysClr = child.getElementsByTagNameNS("*", "sysClr")[0]?.getAttribute("lastClr");
+            themeColors.push((srgb || sysClr || "000000").toUpperCase());
+          }
+        }
+      }
+
+      function resolveColorHex(colorEl) {
+        if (!colorEl) return null;
+        const rgb = colorEl.getAttribute("rgb");
+        if (rgb) return rgb.length === 8 ? rgb.slice(2).toUpperCase() : rgb.toUpperCase();
+        const indexed = colorEl.getAttribute("indexed");
+        if (indexed !== null && INDEXED_COLORS[parseInt(indexed, 10)]) {
+          return INDEXED_COLORS[parseInt(indexed, 10)];
+        }
+        const themeIdx = parseInt(colorEl.getAttribute("theme") || "-1", 10);
+        if (themeIdx >= 0 && themeColors[themeIdx]) {
+          let hex = themeColors[themeIdx];
+          const tint = parseFloat(colorEl.getAttribute("tint") || "0");
+          if (tint !== 0) {
+            let r = parseInt(hex.slice(0, 2), 16);
+            let g = parseInt(hex.slice(2, 4), 16);
+            let b = parseInt(hex.slice(4, 6), 16);
+            if (tint < 0) {
+              r = Math.round(r * (1 + tint)); g = Math.round(g * (1 + tint)); b = Math.round(b * (1 + tint));
+            } else {
+              r = Math.round(r + (255 - r) * tint); g = Math.round(g + (255 - g) * tint); b = Math.round(b + (255 - b) * tint);
+            }
+            hex = [r, g, b].map(x => Math.max(0, Math.min(255, x)).toString(16).padStart(2, "0")).join("").toUpperCase();
+          }
+          return hex;
+        }
+        return null;
+      }
+
+      const fontsParent = stylesDoc.getElementsByTagNameNS("*", "fonts")[0] || stylesDoc.getElementsByTagName("fonts")[0];
+      const fonts = fontsParent ? [...fontsParent.getElementsByTagNameNS("*", "font")] : [];
+      const fontStatusMap = fonts.map(f => classifyHexColor(resolveColorHex(f.getElementsByTagNameNS("*", "color")[0])));
+
+      const fillsParent = stylesDoc.getElementsByTagNameNS("*", "fills")[0] || stylesDoc.getElementsByTagName("fills")[0];
+      const fills = fillsParent ? [...fillsParent.getElementsByTagNameNS("*", "fill")] : [];
+      const fillStatusMap = fills.map(fl => {
+        const pattern = fl.getElementsByTagNameNS("*", "patternFill")[0];
+        if (!pattern || pattern.getAttribute("patternType") === "none") return null;
+        return classifyHexColor(resolveColorHex(pattern.getElementsByTagNameNS("*", "fgColor")[0]));
+      });
+
+      const xfsParent = stylesDoc.getElementsByTagNameNS("*", "cellXfs")[0] || stylesDoc.getElementsByTagName("cellXfs")[0];
+      const xfs = xfsParent ? [...xfsParent.getElementsByTagNameNS("*", "xf")] : [];
+      const xfStatusMap = xfs.map(xf => {
+        const fontId = parseInt(xf.getAttribute("fontId") || "0", 10);
+        const fillId = parseInt(xf.getAttribute("fillId") || "0", 10);
+        const fSt = fontStatusMap[fontId];
+        const bSt = fillStatusMap[fillId];
+        if (fSt === "out" || bSt === "out") return "out";
+        if (fSt === "soon" || bSt === "soon") return "soon";
+        return null;
+      });
+
+      const sheetDoc = parser.parseFromString(await sheetFile.async("string"), "text/xml");
+      for (const rowEl of [...sheetDoc.getElementsByTagNameNS("*", "row")]) {
+        const rIdx = parseInt(rowEl.getAttribute("r") || "0", 10);
+        if (rIdx < 4) continue;
+        let detected = null;
+        for (const c of [...rowEl.getElementsByTagNameNS("*", "c")]) {
+          const st = xfStatusMap[parseInt(c.getAttribute("s") || "0", 10)];
+          if (st === "out") { detected = "out"; break; }
+          if (st === "soon" && !detected) detected = "soon";
+        }
+        rowStatus[rIdx] = detected || "ok";
+      }
+    } catch (err) {
+      console.warn("Lỗi đọc màu trạng thái:", err);
+    }
+    return rowStatus;
+  }
+
+  async function extractImagesFromXlsx(zip) {
+    const rowToImgDataUrl = {};
+    try {
+      const relsFile = zip.file("xl/drawings/_rels/drawing1.xml.rels");
+      const drawFile = zip.file("xl/drawings/drawing1.xml");
+      if (!relsFile || !drawFile) return rowToImgDataUrl;
+
+      const parser = new DOMParser();
+      const relsDoc = parser.parseFromString(await relsFile.async("string"), "text/xml");
+      const ridMap = {};
+      for (const r of relsDoc.getElementsByTagName("*")) {
+        if (r.localName === "Relationship" && r.getAttribute("Id") && r.getAttribute("Target")) {
+          ridMap[r.getAttribute("Id")] = r.getAttribute("Target").replace(/^(\.\.\/)+/, "xl/");
+        }
+      }
+
+      const drawDoc = parser.parseFromString(await drawFile.async("string"), "text/xml");
+      for (const el of drawDoc.getElementsByTagName("*")) {
+        if (el.localName === "twoCellAnchor" || el.localName === "oneCellAnchor") {
+          let fromRowText = null;
+          let blipEmbed = null;
+          for (const child of el.getElementsByTagName("*")) {
+            if (child.localName === "from") {
+              for (const fc of child.getElementsByTagName("*")) {
+                if (fc.localName === "row") fromRowText = fc.textContent;
+              }
+            }
+            if (child.localName === "blip") {
+              blipEmbed = child.getAttribute("r:embed") || child.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed");
+            }
+          }
+          if (fromRowText !== null && blipEmbed && ridMap[blipEmbed]) {
+            const mediaPath = ridMap[blipEmbed];
+            if (zip.file(mediaPath)) {
+              const b64 = await zip.file(mediaPath).async("base64");
+              const ext = mediaPath.split(".").pop().toLowerCase();
+              const mime = ext === "png" ? "image/png" : "image/jpeg";
+              rowToImgDataUrl[parseInt(fromRowText, 10) + 1] = `data:${mime};base64,${b64}`;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Lỗi đọc ảnh:", err);
+    }
+    return rowToImgDataUrl;
+  }
+
+  function mapHeaderColumns(headerRow) {
+    const colMap = { retail: 5, a32: 6, a37: 7, a40: 8, b4: 9 };
+    headerRow.forEach((h, idx) => {
+      const s = String(h || "").trim().toLowerCase();
+      if (!s) return;
+      if (s.includes("bán lẻ") || s.includes("lẻ đề xuất")) colMap.retail = idx;
+      else if (s === "a32" || s.includes("giá a32")) colMap.a32 = idx;
+      else if (s === "a37" || s.includes("giá a37")) colMap.a37 = idx;
+      else if (s === "a40" || s.includes("giá a40")) colMap.a40 = idx;
+      else if (s === "b4"  || s.includes("giá b4"))  colMap.b4  = idx;
+    });
+    return colMap;
+  }
+
+  async function handleExcelUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+
+    const wb = XLSX.read(buf, { type: "array" });
+
+    let dskhMsg = "";
+    const dskhSheetName = wb.SheetNames.find(n => n.trim().toUpperCase() === "DSKH");
+    if (dskhSheetName) {
+      const { map: newHashMap, count: custCount } = await parseDskhSheetToHashes(wb.Sheets[dskhSheetName]);
+      if (custCount > 0) {
+        PHONE_HASH_LIST = newHashMap;
+        try { localStorage.setItem(SAVED_DSKH_HASH_KEY, JSON.stringify(PHONE_HASH_LIST)); } catch (err) {}
+        dskhMsg = ` + ${custCount} KH (DSKH đã mã hóa)`;
+        if (currentAccount.tier !== "retail" && currentAccount.hash) {
+          const refreshed = PHONE_HASH_LIST[currentAccount.hash];
+          if (refreshed && refreshed.tier !== "retail") {
+            currentAccount = { ...refreshed, phone: currentAccount.phone, hash: currentAccount.hash };
+          } else {
+            currentAccount = { ...RETAIL_ACCOUNT };
+            sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
+          }
+        }
+      }
+    }
+
+    const ws = wb.Sheets["GIÁ BUÔN"] || wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    const colMap = mapHeaderColumns(rows[2] || []);
+
+    const zip = await JSZip.loadAsync(buf);
+    const rowStatusMap = await extractRowStatusesFromXlsx(zip);
+    const rowToImgDataUrl = await extractImagesFromXlsx(zip);
+
+    const numOrNull = (rowArr, colIdx) => {
+      if (colIdx === null || colIdx === undefined || rowArr[colIdx] === "" || rowArr[colIdx] === undefined) return null;
+      const n = Number(String(rowArr[colIdx]).replace(/[^\d.-]/g, ""));
+      return Number.isNaN(n) ? null : n;
+    };
+
+    const parsed = [];
+    for (let i = 3; i < rows.length; i++) {
+      const r = rows[i];
+      const excelRowNum = i + 1;
+      const stt = Number(r[0]);
+      const name = String(r[1] || "").trim();
+      if (!stt || !name) continue;
+      const imgData = rowToImgDataUrl[excelRowNum] || cachedImgByStt[stt] || "";
+      if (imgData) cachedImgByStt[stt] = imgData;
+      const status = rowStatusMap[excelRowNum] || "ok";
+      if (status === "out") delete orderMap[stt];
+
+      parsed.push({
+        stt,
+        name,
+        unit: String(r[2] || "").trim(),
+        spec: r[3] || 1,
+        ean: String(r[4] || "").trim(),
+        prices: {
+          retail: numOrNull(r, colMap.retail),
+          a32: numOrNull(r, colMap.a32),
+          a37: numOrNull(r, colMap.a37),
+          a40: numOrNull(r, colMap.a40),
+          b4:  numOrNull(r, colMap.b4)
+        },
+        img: imgData,
+        status
+      });
+    }
+
+    if (parsed.length > 0 || dskhMsg) {
+      if (parsed.length > 0) products = parsed;
+      const now = new Date().toLocaleTimeString("vi-VN");
+      document.getElementById("updateStatus").textContent = `✓ Đã cập nhật ${products.length} SP${dskhMsg} lúc ${now}`;
+      applyAccountUI();
+    }
+    e.target.value = "";
+  }
+
+  function getTotalUnits(p) {
+    if (p.status === "out") return 0;
+    const item = orderMap[p.stt] || { loose: 0, carton: 0 };
+    return (Number(item.loose) || 0) + (Number(item.carton) || 0) * parseSpecCount(p.spec);
+  }
+
+  function renderStatusBadge(status) {
+    if (status === "out") return `<span class="badge-status st-out">Tạm hết hàng</span>`;
+    if (status === "soon") return `<span class="badge-status st-soon">Sắp về</span>`;
+    return `<span class="badge-status st-ok">Sẵn kho</span>`;
+  }
+
+  function renderList() {
+    const q = document.getElementById("searchInput").value.toLowerCase().trim();
+    const brand = document.getElementById("brandFilter").value.toLowerCase();
+    const stFilter = document.getElementById("statusFilter").value;
+
+    const filtered = products.filter(p => {
+      const specStr = String(p.spec || "").toLowerCase();
+      const matchText = !q || p.name.toLowerCase().includes(q) || p.ean.includes(q) || specStr.includes(q);
+      const matchBrand = !brand || p.name.toLowerCase().includes(brand);
+      const matchStatus = !stFilter || p.status === stFilter;
+      return matchText && matchBrand && matchStatus;
+    });
+
+    document.getElementById("productCount").textContent = `Đang hiển thị: ${filtered.length} / ${products.length} sản phẩm`;
+    const tbody = document.getElementById("orderListBody");
+
+    tbody.innerHTML = filtered.map(p => {
+      const unitPrice = getProductPrice(p);
+      const item = orderMap[p.stt] || { loose: 0, carton: 0 };
+      const specNum = parseSpecCount(p.spec);
+      const totalUnits = getTotalUnits(p);
+      const lineTotal = totalUnits * unitPrice;
+      const isOut = p.status === "out";
+
+      const rowClass = isOut ? "row-out" : (p.status === "soon" ? "row-soon" : (totalUnits > 0 ? "has-qty" : ""));
+      const titleClass = isOut ? "prod-title text-out" : (p.status === "soon" ? "prod-title text-soon" : "prod-title");
+
+      const imgHtml = p.img
+        ? `<img src="${p.img}" alt="${p.name}" loading="lazy" />`
+        : `<span style="font-size:0.7rem;color:#94a3b8">#${p.stt}</span>`;
+
+      return `
+        <tr class="${rowClass}">
+          <td><strong>${p.stt}</strong></td>
+          <td><div class="thumb-box">${imgHtml}</div></td>
+          <td>
+            <div class="${titleClass}">${p.name}</div>
+            <div class="prod-sub">ĐVT: <b>${p.unit}</b> | EAN: ${p.ean || "N/A"}</div>
+          </td>
+          <td>${renderStatusBadge(p.status)}</td>
+          <td><span class="spec-pill">${p.spec} ${p.unit}/thùng</span></td>
+          <td class="price-cell">
+            ${formatVND(unitPrice)}
+            <span class="price-tier-tag">${currentAccount.label}</span>
+          </td>
+          <td>
+            <div class="order-inputs">
+              <div class="input-group">
+                <label>Lẻ (${p.unit}):</label>
+                <input type="number" min="0" class="num-input" value="${isOut ? 0 : (item.loose || 0)}"
+                  ${isOut ? "disabled" : ""} onchange="setOrderQty(${p.stt}, 'loose', this.value)" />
+              </div>
+              <div class="input-group">
+                <label>Thùng:</label>
+                <input type="number" min="0" class="num-input" value="${isOut ? 0 : (item.carton || 0)}"
+                  ${isOut ? "disabled" : ""} onchange="setOrderQty(${p.stt}, 'carton', this.value)" />
+                <span>(${specNum} ${p.unit})</span>
+              </div>
+              ${totalUnits > 0 ? `<div class="total-units-hint">Tổng: ${totalUnits} ${p.unit}${p.status === "soon" ? " (Hàng sắp về)" : ""}</div>` : ""}
+            </div>
+          </td>
+          <td class="line-total ${totalUnits > 0 ? "active" : ""}">${formatVND(lineTotal)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function setOrderQty(stt, field, val) {
+    const p = products.find(x => x.stt === stt);
+    if (!p || p.status === "out") return;
+    const num = Math.max(0, parseInt(val, 10) || 0);
+    if (!orderMap[stt]) orderMap[stt] = { loose: 0, carton: 0 };
+    orderMap[stt][field] = num;
+    if (orderMap[stt].loose === 0 && orderMap[stt].carton === 0) delete orderMap[stt];
+    renderList();
+    updateSummary();
+  }
+
+  function clearCart() {
+    orderMap = {};
+    renderList();
+    updateSummary();
+  }
+
+  function updateSummary() {
+    let lines = 0, units = 0, total = 0;
+    for (const p of products) {
+      const u = getTotalUnits(p);
+      if (u > 0) {
+        lines++;
+        units += u;
+        total += u * getProductPrice(p);
+      }
+    }
+    document.getElementById("cartLines").textContent = lines;
+    document.getElementById("cartUnits").textContent = units;
+    document.getElementById("cartTotal").textContent = formatVND(total);
+  }
+
+  function openCartModal() {
+    const list = document.getElementById("cartItemsList");
+    const activeProducts = products.filter(p => getTotalUnits(p) > 0);
+    if (activeProducts.length === 0) {
+      list.innerHTML = `<p style="color:var(--muted);text-align:center;padding:20px 0">Chưa có sản phẩm nào được chọn.</p>`;
+    } else {
+      let grandTotal = 0;
+      list.innerHTML = activeProducts.map(p => {
+        const item = orderMap[p.stt];
+        const totalUnits = getTotalUnits(p);
+        const price = getProductPrice(p);
+        const sub = totalUnits * price;
+        grandTotal += sub;
+        const parts = [];
+        if (item.carton > 0) parts.push(`${item.carton} thùng (${item.carton * parseSpecCount(p.spec)} ${p.unit})`);
+        if (item.loose > 0) parts.push(`${item.loose} ${p.unit} lẻ`);
+        const soonTag = p.status === "soon" ? ` <span class="badge-status st-soon">Sắp về</span>` : "";
+        return `
+          <div class="cart-item">
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:0.9rem">#${p.stt} - ${p.name}${soonTag}</div>
+              <div style="font-size:0.8rem;color:var(--muted)">${parts.join(" + ")} = <b>${totalUnits} ${p.unit}</b> × ${formatVND(price)}</div>
+            </div>
+            <div style="font-weight:700;color:var(--danger)">${formatVND(sub)}</div>
+          </div>
+        `;
+      }).join("") + `<div style="text-align:right;font-weight:700;font-size:1.1rem;margin-top:12px">Tổng đơn (${currentAccount.label}): <span style="color:var(--danger)">${formatVND(grandTotal)}</span></div>`;
+    }
+    document.getElementById("cartModal").classList.add("open");
+  }
+
+  function closeCartModal() {
+    document.getElementById("cartModal").classList.remove("open");
+  }
+
+  function buildOrderMessage() {
+    const activeProducts = products.filter(p => getTotalUnits(p) > 0);
+    const name = document.getElementById("custName").value.trim() || currentAccount.customer || "Khách hàng";
+    const phone = document.getElementById("custPhone").value.trim() || currentAccount.phone || "Chưa nhập SĐT";
+    const addr = document.getElementById("custAddress").value.trim() || "Chưa nhập địa chỉ";
+
+    let grandTotal = 0;
+    const lines = activeProducts.map((p, idx) => {
+      const item = orderMap[p.stt];
+      const totalUnits = getTotalUnits(p);
+      const price = getProductPrice(p);
+      const sub = totalUnits * price;
+      grandTotal += sub;
+      const parts = [];
+      if (item.carton > 0) parts.push(`${item.carton} thùng`);
+      if (item.loose > 0) parts.push(`${item.loose} ${p.unit} lẻ`);
+      const noteSoon = p.status === "soon" ? " [SẮP VỀ]" : "";
+      return `${idx + 1}. [#${p.stt}] ${p.name}${noteSoon} | Đặt: ${parts.join(" + ")} (${totalUnits} ${p.unit}) x ${formatVND(price)} = ${formatVND(sub)}`;
+    });
+
+    return [
+      `🛒 ĐƠN ĐẶT HÀNG - SHOP GIA DỤNG CHÂU ÂU (${currentAccount.label.toUpperCase()})`,
+      `👤 Khách: ${name} - SĐT: ${phone}`,
+      `📍 Địa chỉ: ${addr}`,
+      `--------------------------------`,
+      ...lines,
+      `--------------------------------`,
+      `💰 TỔNG CỘNG: ${formatVND(grandTotal)}`
+    ].join("\n");
+  }
+
+  async function copyOrderText() {
+    await navigator.clipboard.writeText(buildOrderMessage());
+    alert("Đã sao chép nội dung đơn hàng!");
+  }
+
+  async function sendToZalo() {
+    if (products.filter(p => getTotalUnits(p) > 0).length === 0) {
+      alert("Vui lòng nhập số lượng lẻ hoặc số thùng trước khi gửi!");
+      return;
+    }
+    const msg = buildOrderMessage();
+    try { await navigator.clipboard.writeText(msg); } catch (e) {}
+    alert("Đã sao chép đơn hàng vào bộ nhớ tạm. Trình duyệt sẽ mở Zalo 0976783178 — hãy dán (Ctrl+V) và gửi!");
+    window.open(`https://zalo.me/${ZALO_PHONE}`, "_blank");
+  }
+
+  try {
+    const saved = sessionStorage.getItem(SESSION_ACCOUNT_KEY);
+    if (saved) {
+      currentAccount = JSON.parse(saved);
+    }
+  } catch (e) {}
+
+  applyAccountUI();
+</script>
+</body>
+</html>
